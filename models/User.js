@@ -1,0 +1,36 @@
+const mongoose = require('mongoose')
+const Counter = require('./Counter')
+
+const UserSchema = new mongoose.Schema({
+    userId: { type: Number, unique: true }, // 自增ID
+    amountLimit: { type: Number, default: 1000 },
+    password: { type: String },
+    userName: { type: String },
+    editAble: { type: Boolean, default: false },
+    openid: { type: String, required: true, unique: true },
+    unionid: { type: String },
+    phoneNumber: { type: String },
+    sessionKey: { type: String, required: true },
+    createdAt: { type: Date, default: Date.now }
+})
+
+// 在保存用户前自动生成userId
+UserSchema.pre('save', async function (next) {
+    if (this.isNew) { // 仅对新文档生效
+        try {
+            const counter = await Counter.findOneAndUpdate(
+                { _id: 'userId' },
+                { $inc: { seq: 1 } },
+                { new: true, upsert: true }
+            )
+            this.userId = counter.seq
+            next()
+        } catch (err) {
+            next(err)
+        }
+    } else {
+        next()
+    }
+})
+
+module.exports = mongoose.model('User', UserSchema)
