@@ -3,6 +3,7 @@ const router = express.Router()
 const authController = require('../controllers/auth')
 const authMiddleware = require('../middlewares/auth')
 const recordController = require('../controllers/record')
+const taskController = require('../controllers/task')
 
 // 用户登录
 router.post('/login', authController.login)
@@ -48,5 +49,23 @@ router.get('/resetAllRecordsType', authMiddleware, recordController.resetAllReco
 
 // 删除用户接口
 router.get('/deleteUser', authMiddleware, authController.deleteUser)
+
+// 重置所有用户为非员工
+router.get('/resetAllUserEmployee', authMiddleware, authController.resetAllUserEmployee)
+
+// 创建任务
+router.post('/createTask', authMiddleware, taskController.createTask)
+
+// 删除任务
+router.get('/deleteTask', authMiddleware, taskController.deleteTask)
+
+// 获取任务列表
+router.get('/getTasksByStatus', authMiddleware, taskController.getTasksByStatus)
+
+// 获取任务详情
+router.get('/getTaskDetail', authMiddleware, taskController.getTaskDetail)
+
+// 编辑任务
+router.post('/updateTask', authMiddleware, taskController.updateTask)
 
 module.exports = router

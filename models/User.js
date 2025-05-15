@@ -7,6 +7,7 @@ const UserSchema = new mongoose.Schema({
     password: { type: String },
     userName: { type: String },
     editAble: { type: Boolean, default: false },
+    employee: { type: Boolean, default: false },
     openid: { type: String, required: true, unique: true },
     unionid: { type: String },
     phoneNumber: { type: String },

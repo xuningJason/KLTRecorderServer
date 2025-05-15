@@ -1,0 +1,227 @@
+const Task = require('../models/Task')
+const User = require('../models/User')
+
+const TaskTypeDict = [
+    { id: 0, name: '加工' },
+    { id: 1, name: '方案' },
+    { id: 2, name: '图纸' },
+    { id: 3, name: '调试' },
+    { id: 4, name: '运营' }
+]
+
+const statusDict = [
+    { id: 0, name: '待分配' },
+    { id: 1, name: '进行中' },
+    { id: 2, name: '已完成' }
+]
+
+// 创建任务
+exports.createTask = async (req, res) => {
+    try {
+        const { doneTime, type, taskName } = req.body
+        const { userId } = req.auth
+
+        // 创建新任务
+        const task = new Task({
+            createUser: userId,
+            doneTime,
+            type,
+            taskName,
+            typeName: TaskTypeDict.find(m => m.id === type)?.name
+        })
+
+        await task.save()
+
+        res.json({
+            code: 0,
+            data: {
+                taskId: task._id,
+                createdTime: task.createdTime
+            }
+        })
+
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '任务创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 删除任务
+exports.deleteTask = async (req, res) => {
+    try {
+        const { id } = req.query
+
+        const deleteTask = await Task.findByIdAndDelete({
+            _id: id
+        })
+
+        if (!deleteTask) {
+            return res.json({
+                code: -1,
+                msg: '任务不存在，删除失败'
+            })
+        }
+
+        res.json({
+            code: -1,
+            msg: '删除成功'
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '任务删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 根据任务状态获取任务
+/* 
+    Method: GET
+    params: { status }
+*/
+exports.getTasksByStatus = async (req, res) => {
+    try {
+        let { status } = req.query
+        status = Number(status)
+        const queryConditions = {
+            status
+        }
+
+        const tasks = await Task.find(queryConditions)
+            .sort({ createdTime: -1 })
+            .select("createdTime doneTime type typeName taskName status")
+            .populate({
+                path: 'userId',
+                select: 'userName'
+            })
+        
+        res.json({
+            code: 0,
+            data: {
+                data: tasks
+            }
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '查找任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 获取任务详情
+/* 
+    Method: GET
+    params: { _id }
+*/
+exports.getTaskDetail = async (req, res) => {
+    try {
+        const { id } = req.query
+
+        const task = Task.findById(id)
+
+        if (!task) {
+            return res.json({
+                code: -1,
+                msg: '任务不存在'
+            })
+        }
+
+        res.json({
+            code: 0,
+            data: {
+                data: task
+            }
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '获取任务详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 编辑任务
+exports.updateTask = async (req, res) => {
+    try {
+        const { status, id, user, endTime } = req.body
+        const { userId } = req.auth
+
+        const currentUser = User.findById(userId)
+
+        const task = Task.findById(id)
+
+        if (!task) {
+            return res.json({
+                code: -1,
+                msg: '任务不存在'
+            })
+        }
+
+        if (status === 1) {
+            if (!user || !endTime) {
+                return res.json({
+                    code: -1,
+                    msg: '请将执行人和时间节点参数补全'
+                })
+            }
+            if (task.status !== 0) {
+                return res.json({
+                    code: -1,
+                    msg: '当前任务状态不能分配'
+                })
+            }
+        }
+
+        if (status === 0 && task.status !== 1) {
+            return res.json({
+                code: -1,
+                msg: '当前任务状态不能退回至待分配'
+            })
+        }
+
+        if (status === 2) {
+            if (task.status !== 1) {
+                return res.json({
+                    code: -1,
+                    msg: '当前任务状态不能完成'
+                })
+            }
+            if (!currentUser.editAble) {
+                return res.json({
+                    code: -1,
+                    msg: '当前登录用户无权限完成任务'
+                })
+            }
+        }
+
+        const updateObj = {
+            status,
+            userId: user,
+            endTime
+        }
+
+        const updateTask = await Task.findByIdAndUpdate(
+            id,
+            {
+                $set: updateObj
+            },
+            { new: true }
+        )
+
+        res.json({
+            code: 0,
+            data: {
+                data: updateTask
+            }
+        })
+
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '更新任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}

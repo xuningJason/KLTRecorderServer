@@ -313,3 +313,23 @@ exports.updateEditable = async (req, res) => {
         })
     }
 }
+
+// 重置所有人位非员工
+exports.resetAllUserEmployee = async (req, res) => {
+    try {
+        const result = await User.updateMany(
+            {},
+            { $set: { employee: false } },
+            { multi: true }
+        )
+        res.json({
+            code: 0,
+            msg: '重置所有用户类型成功'
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '重置所有用户类型失败'
+        })
+    }
+}
