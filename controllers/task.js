@@ -106,9 +106,7 @@ exports.getTasksByStatus = async (req, res) => {
         
         res.json({
             code: 0,
-            data: {
-                data: tasks
-            }
+            data: tasks
         })
     } catch (err) {
         res.json({
@@ -138,9 +136,7 @@ exports.getTaskDetail = async (req, res) => {
 
         res.json({
             code: 0,
-            data: {
-                data: task
-            }
+            data: task
         })
     } catch (err) {
         res.json({
