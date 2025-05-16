@@ -21,6 +21,13 @@ exports.createTask = async (req, res) => {
         const { doneTime, type, taskName } = req.body
         const { userId } = req.auth
 
+        if (!doneTime || (!type && type !== 0) || !taskName) {
+            return res.json({
+                code: -1,
+                msg: '请补全参数'
+            })
+        }
+
         // 创建新任务
         const task = new Task({
             createUser: userId,
