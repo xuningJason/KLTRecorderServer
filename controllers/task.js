@@ -72,7 +72,7 @@ exports.deleteTask = async (req, res) => {
         }
 
         res.json({
-            code: -1,
+            code: 0,
             msg: '删除成功'
         })
     } catch (err) {
@@ -124,9 +124,9 @@ exports.getTasksByStatus = async (req, res) => {
 exports.getTaskDetail = async (req, res) => {
     try {
         const { id } = req.query
-
-        const task = Task.findById(id)
-
+        
+        const task = await Task.findById(id)
+        
         if (!task) {
             return res.json({
                 code: -1,
@@ -149,12 +149,12 @@ exports.getTaskDetail = async (req, res) => {
 // 编辑任务
 exports.updateTask = async (req, res) => {
     try {
-        const { status, id, user, endTime } = req.body
+        const { status, id, user, doneTime } = req.body
         const { userId } = req.auth
 
-        const currentUser = User.findById(userId)
-
-        const task = Task.findById(id)
+        const currentUser = await User.findById(userId)
+        console.log("taskId", id)
+        const task = await Task.findById(id)
 
         if (!task) {
             return res.json({
@@ -164,7 +164,7 @@ exports.updateTask = async (req, res) => {
         }
 
         if (status === 1) {
-            if (!user || !endTime) {
+            if (!user || !doneTime) {
                 return res.json({
                     code: -1,
                     msg: '请将执行人和时间节点参数补全'
@@ -203,16 +203,33 @@ exports.updateTask = async (req, res) => {
         const updateObj = {
             status,
             userId: user,
-            endTime
+            doneTime
         }
-
-        const updateTask = await Task.findByIdAndUpdate(
-            id,
-            {
-                $set: updateObj
-            },
-            { new: true }
-        )
+        console.log("到这一步了吗")
+        console.log("taskObj:", task)
+        
+        let updateTask
+        
+        if (status === 0) {
+            updateTask = await Task.findByIdAndUpdate(
+                id,
+                {
+                    $set: { status: updateObj.status, doneTime: updateObj.doneTime },
+                    $unset: { userId: '' }
+                },
+                { new: true }
+            )
+        } else {
+            updateTask = await Task.findByIdAndUpdate(
+                id,
+                {
+                    $set: updateObj
+                },
+                { new: true }
+            )
+        }
+        
+        
 
         res.json({
             code: 0,
