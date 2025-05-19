@@ -314,7 +314,33 @@ exports.updateEditable = async (req, res) => {
     }
 }
 
-// 重置所有人位非员工
+// 编辑用户的员工权限
+exports.updateEmployee = async (req, res) => {
+    const { employee, id } = req.body
+    const { userId } = req.auth
+    
+    try {
+        const user = await User.findById(userId)
+        if (!user.editAble) {
+            return res.json({
+                code: -1,
+                msg: '无权限修改，请联系管理员处理'
+            })
+        }
+        await User.updateOne({ _id: id }, { employee: employee })
+        res.json({
+            code: 0,
+            msg: '更新编辑权限成功'
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '更新编辑权限失败'
+        })
+    }
+}
+
+// 重置所有人为非员工
 exports.resetAllUserEmployee = async (req, res) => {
     try {
         const result = await User.updateMany(

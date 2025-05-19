@@ -18,7 +18,7 @@ const statusDict = [
 // 创建任务
 exports.createTask = async (req, res) => {
     try {
-        const { doneTime, type, taskName } = req.body
+        const { doneTime, type, taskName, star } = req.body
         const { userId } = req.auth
 
         if (!doneTime || (!type && type !== 0) || !taskName) {
@@ -32,6 +32,7 @@ exports.createTask = async (req, res) => {
         const task = new Task({
             createUser: userId,
             doneTime,
+            star,
             type,
             taskName,
             typeName: TaskTypeDict.find(m => m.id === type)?.name
@@ -90,15 +91,18 @@ exports.deleteTask = async (req, res) => {
 */
 exports.getTasksByStatus = async (req, res) => {
     try {
-        let { status } = req.query
+        let { status, startTime, endTime } = req.query
         status = Number(status)
+        const start = new Date(startTime)
+        const end = new Date(endTime)
         const queryConditions = {
-            status
+            status,
+            doneTime: { $gte: start, $lte: end }
         }
 
         const tasks = await Task.find(queryConditions)
-            .sort({ createdTime: -1 })
-            .select("createdTime doneTime type typeName taskName status")
+            .sort({ doneTime: 1 })
+            .select("createdTime doneTime type typeName taskName status star")
             .populate({
                 path: 'userId',
                 select: 'userName'
@@ -170,7 +174,7 @@ exports.updateTask = async (req, res) => {
                     msg: '请将执行人和时间节点参数补全'
                 })
             }
-            if (task.status !== 0) {
+            if (task.status === 2) {
                 return res.json({
                     code: -1,
                     msg: '当前任务状态不能分配'
@@ -205,8 +209,7 @@ exports.updateTask = async (req, res) => {
             userId: user,
             doneTime
         }
-        console.log("到这一步了吗")
-        console.log("taskObj:", task)
+      
         
         let updateTask
         

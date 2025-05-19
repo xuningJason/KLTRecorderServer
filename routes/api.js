@@ -68,4 +68,7 @@ router.get('/getTaskDetail', authMiddleware, taskController.getTaskDetail)
 // 编辑任务
 router.post('/updateTask', authMiddleware, taskController.updateTask)
 
+// 编辑员工权限
+router.post('/updateEmployee', authMiddleware, authController.updateEmployee)
+
 module.exports = router
