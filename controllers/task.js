@@ -154,7 +154,7 @@ exports.getTaskDetail = async (req, res) => {
 // 编辑任务
 exports.updateTask = async (req, res) => {
     try {
-        const { status, id, user, doneTime } = req.body
+        const { status, id, user, doneTime, projectName, taskName, type, star } = req.body
         const { userId } = req.auth
 
         const currentUser = await User.findById(userId)
@@ -183,7 +183,7 @@ exports.updateTask = async (req, res) => {
             }
         }
 
-        if (status === 0 && task.status !== 1) {
+        if (status === 0 && task.status !== 1 && task.status !== 0) {
             return res.json({
                 code: -1,
                 msg: '当前任务状态不能退回至待分配'
@@ -218,7 +218,7 @@ exports.updateTask = async (req, res) => {
             updateTask = await Task.findByIdAndUpdate(
                 id,
                 {
-                    $set: { status: updateObj.status, doneTime: updateObj.doneTime },
+                    $set: { status: updateObj.status, doneTime: updateObj.doneTime, type, taskName, projectName, star, typeName: TaskTypeDict.find(m => m.id === type)?.name },
                     $unset: { userId: '' }
                 },
                 { new: true }
