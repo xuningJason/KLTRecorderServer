@@ -18,10 +18,10 @@ const statusDict = [
 // 创建任务
 exports.createTask = async (req, res) => {
     try {
-        const { doneTime, type, taskName, star } = req.body
+        const { doneTime, type, taskName, star, projectName } = req.body
         const { userId } = req.auth
 
-        if (!doneTime || (!type && type !== 0) || !taskName) {
+        if (!doneTime || (!type && type !== 0) || !taskName || !projectName) {
             return res.json({
                 code: -1,
                 msg: '请补全参数'
@@ -34,6 +34,7 @@ exports.createTask = async (req, res) => {
             doneTime,
             star,
             type,
+            projectName,
             taskName,
             typeName: TaskTypeDict.find(m => m.id === type)?.name
         })
@@ -102,7 +103,7 @@ exports.getTasksByStatus = async (req, res) => {
 
         const tasks = await Task.find(queryConditions)
             .sort({ doneTime: 1 })
-            .select("createdTime doneTime type typeName taskName status star")
+            .select("createdTime doneTime type typeName taskName status star projectName")
             .populate({
                 path: 'userId',
                 select: 'userName'

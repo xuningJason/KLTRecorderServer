@@ -28,6 +28,11 @@ const TaskSchema = new mongoose.Schema({
         maxlength: 20,
         required: true
     },
+    projectName: {
+        type: String,
+        required: true,
+        maxlength: 20
+    },
     status: {
         type: Number,
         required: true,
