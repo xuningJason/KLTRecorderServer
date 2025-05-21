@@ -197,7 +197,7 @@ exports.updateTask = async (req, res) => {
                     msg: '当前任务状态不能完成'
                 })
             }
-            if (!currentUser.editAble) {
+            if (!currentUser.employee) {
                 return res.json({
                     code: -1,
                     msg: '当前登录用户无权限完成任务'
