@@ -92,13 +92,20 @@ exports.deleteTask = async (req, res) => {
 */
 exports.getTasksByStatus = async (req, res) => {
     try {
-        let { status, startTime, endTime } = req.query
+        let { status, startTime, endTime, projectName } = req.query
         status = Number(status)
         const start = new Date(startTime)
         const end = new Date(endTime)
         const queryConditions = {
             status,
             doneTime: { $gte: start, $lte: end }
+        }
+        
+        if (projectName) {
+            queryConditions.projectName = {
+                $regex: projectName,
+                $options: 'i'
+            }
         }
 
         const tasks = await Task.find(queryConditions)
