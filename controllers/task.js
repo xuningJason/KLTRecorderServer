@@ -18,7 +18,7 @@ const statusDict = [
 // 创建任务
 exports.createTask = async (req, res) => {
     try {
-        const { doneTime, type, taskName, star, projectName } = req.body
+        const { doneTime, type, taskName, star, projectName, user } = req.body
         const { userId } = req.auth
 
         if (!doneTime || (!type && type !== 0) || !taskName || !projectName) {
@@ -27,17 +27,27 @@ exports.createTask = async (req, res) => {
                 msg: '请补全参数'
             })
         }
-
-        // 创建新任务
-        const task = new Task({
+        
+        const status = user ? 1 : 0
+        
+        const taskObj = {
             createUser: userId,
+            userId: user,
             doneTime,
             star,
             type,
             projectName,
+            status,
             taskName,
             typeName: TaskTypeDict.find(m => m.id === type)?.name
-        })
+        }
+        
+        if (!user) {
+            delete taskObj.userId
+        }
+        
+        // 创建新任务
+        const task = new Task(taskObj)
 
         await task.save()
 
@@ -215,7 +225,12 @@ exports.updateTask = async (req, res) => {
         const updateObj = {
             status,
             userId: user,
-            doneTime
+            doneTime,
+            type,
+            taskName,
+            projectName,
+            star,
+            typeName: TaskTypeDict.find(m => m.id === type)?.name
         }
       
         
