@@ -175,7 +175,7 @@ exports.updateTask = async (req, res) => {
         const { userId } = req.auth
 
         const currentUser = await User.findById(userId)
-        console.log("taskId", id)
+        
         const task = await Task.findById(id)
 
         if (!task) {
