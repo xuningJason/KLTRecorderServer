@@ -42,7 +42,7 @@ exports.createRecord = async (req, res) => {
 exports.deleteRecord = async (req, res) => {
     try {
         const { id } = req.query
-        
+
         const { userId } = req.auth
 
         const deleteRecord = await Record.findByIdAndDelete({
@@ -230,7 +230,7 @@ exports.getRecordsByParams = async (req, res) => {
         }
 
         let queryConditions = {}
-        
+
         if (type === '0' || type === '1' || type === '2') {
             queryConditions.type = Number(type)
         }
@@ -262,7 +262,7 @@ exports.getRecordsByParams = async (req, res) => {
         if (startTime && endTime) {
             queryConditions.recordTime = { $gte: start, $lte: end }
         }
-        
+
         // 查询数据
         const records = await Record.find(queryConditions)
             .skip((pageNum - 1) * pageSize)
@@ -273,26 +273,26 @@ exports.getRecordsByParams = async (req, res) => {
                 path: 'userId',
                 select: 'phoneNumber userName'
             })// 关联手机号
-        
+
         // 获取总金额数
         const totalAmountResult = await Record.aggregate([
-                { $match: queryConditions },
-                {
-                    $group: {
-                        _id: null,
-                        income: { $sum: {
+            { $match: queryConditions },
+            {
+                $group: {
+                    _id: null,
+                    income: { $sum: {
                             $cond: [{ $eq: ['$type', 2] }, '$amount', 0]
                         } },
-                        outcome: { $sum: {
+                    outcome: { $sum: {
                             $cond: [{ $ne: ['$type', 2] }, '$amount', 0]
                         } }
-                    }
                 }
-            ])
-        
+            }
+        ])
+
         const totalAmount = totalAmountResult[0]?.income || 0 // 转入
         const totalSpend = totalAmountResult[0]?.outcome || 0 // 支出
-        
+
         const total = await Record.countDocuments(queryConditions)
         res.json({
             code: 0,
