@@ -12,7 +12,11 @@ const UserSchema = new mongoose.Schema({
     unionid: { type: String },
     phoneNumber: { type: String },
     sessionKey: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now }
+    createdAt: { type: Date, default: Date.now },
+    role: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Role'
+    }]
 })
 
 // 在保存用户前自动生成userId

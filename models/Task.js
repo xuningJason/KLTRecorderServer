@@ -15,7 +15,7 @@ const TaskSchema = new mongoose.Schema({
         default: Date.now
     },
     doneTime: {
-        type: String
+        type: Date
     },
     type: {
         type: Number
@@ -25,13 +25,22 @@ const TaskSchema = new mongoose.Schema({
     },
     taskName: {
         type: String,
-        maxlength: 20,
+        maxlength: 50,
         required: true
+    },
+    projectName: {
+        type: String,
+        required: true,
+        maxlength: 50
     },
     status: {
         type: Number,
         required: true,
         default: 0
+    },
+    star: {
+        type: Number,
+        required: true
     }
 })
 

@@ -18,17 +18,36 @@ const statusDict = [
 // 创建任务
 exports.createTask = async (req, res) => {
     try {
-        const { doneTime, type, taskName } = req.body
+        const { doneTime, type, taskName, star, projectName, user } = req.body
         const { userId } = req.auth
 
-        // 创建新任务
-        const task = new Task({
+        if (!doneTime || (!type && type !== 0) || !taskName || !projectName) {
+            return res.json({
+                code: -1,
+                msg: '请补全参数'
+            })
+        }
+        
+        const status = user ? 1 : 0
+        
+        const taskObj = {
             createUser: userId,
+            userId: user,
             doneTime,
+            star,
             type,
+            projectName,
+            status,
             taskName,
             typeName: TaskTypeDict.find(m => m.id === type)?.name
-        })
+        }
+        
+        if (!user) {
+            delete taskObj.userId
+        }
+        
+        // 创建新任务
+        const task = new Task(taskObj)
 
         await task.save()
 
@@ -65,7 +84,7 @@ exports.deleteTask = async (req, res) => {
         }
 
         res.json({
-            code: -1,
+            code: 0,
             msg: '删除成功'
         })
     } catch (err) {
@@ -83,15 +102,25 @@ exports.deleteTask = async (req, res) => {
 */
 exports.getTasksByStatus = async (req, res) => {
     try {
-        let { status } = req.query
+        let { status, startTime, endTime, projectName } = req.query
         status = Number(status)
+        const start = new Date(startTime)
+        const end = new Date(endTime)
         const queryConditions = {
-            status
+            status,
+            doneTime: { $gte: start, $lte: end }
+        }
+        
+        if (projectName) {
+            queryConditions.projectName = {
+                $regex: projectName,
+                $options: 'i'
+            }
         }
 
         const tasks = await Task.find(queryConditions)
-            .sort({ createdTime: -1 })
-            .select("createdTime doneTime type typeName taskName status")
+            .sort({ doneTime: 1 })
+            .select("createdTime doneTime type typeName taskName status star projectName")
             .populate({
                 path: 'userId',
                 select: 'userName'
@@ -99,9 +128,7 @@ exports.getTasksByStatus = async (req, res) => {
         
         res.json({
             code: 0,
-            data: {
-                data: tasks
-            }
+            data: tasks
         })
     } catch (err) {
         res.json({
@@ -119,9 +146,9 @@ exports.getTasksByStatus = async (req, res) => {
 exports.getTaskDetail = async (req, res) => {
     try {
         const { id } = req.query
-
-        const task = Task.findById(id)
-
+        
+        const task = await Task.findById(id)
+        
         if (!task) {
             return res.json({
                 code: -1,
@@ -131,9 +158,7 @@ exports.getTaskDetail = async (req, res) => {
 
         res.json({
             code: 0,
-            data: {
-                data: task
-            }
+            data: task
         })
     } catch (err) {
         res.json({
@@ -146,12 +171,12 @@ exports.getTaskDetail = async (req, res) => {
 // 编辑任务
 exports.updateTask = async (req, res) => {
     try {
-        const { status, id, user, endTime } = req.body
+        const { status, id, user, doneTime, projectName, taskName, type, star } = req.body
         const { userId } = req.auth
 
-        const currentUser = User.findById(userId)
-
-        const task = Task.findById(id)
+        const currentUser = await User.findById(userId)
+        
+        const task = await Task.findById(id)
 
         if (!task) {
             return res.json({
@@ -161,13 +186,13 @@ exports.updateTask = async (req, res) => {
         }
 
         if (status === 1) {
-            if (!user || !endTime) {
+            if (!user || !doneTime) {
                 return res.json({
                     code: -1,
                     msg: '请将执行人和时间节点参数补全'
                 })
             }
-            if (task.status !== 0) {
+            if (task.status === 2) {
                 return res.json({
                     code: -1,
                     msg: '当前任务状态不能分配'
@@ -175,7 +200,7 @@ exports.updateTask = async (req, res) => {
             }
         }
 
-        if (status === 0 && task.status !== 1) {
+        if (status === 0 && task.status !== 1 && task.status !== 0) {
             return res.json({
                 code: -1,
                 msg: '当前任务状态不能退回至待分配'
@@ -189,7 +214,7 @@ exports.updateTask = async (req, res) => {
                     msg: '当前任务状态不能完成'
                 })
             }
-            if (!currentUser.editAble) {
+            if (!currentUser.employee) {
                 return res.json({
                     code: -1,
                     msg: '当前登录用户无权限完成任务'
@@ -200,16 +225,37 @@ exports.updateTask = async (req, res) => {
         const updateObj = {
             status,
             userId: user,
-            endTime
+            doneTime,
+            type,
+            taskName,
+            projectName,
+            star,
+            typeName: TaskTypeDict.find(m => m.id === type)?.name
         }
-
-        const updateTask = await Task.findByIdAndUpdate(
-            id,
-            {
-                $set: updateObj
-            },
-            { new: true }
-        )
+      
+        
+        let updateTask
+        
+        if (status === 0) {
+            updateTask = await Task.findByIdAndUpdate(
+                id,
+                {
+                    $set: { status: updateObj.status, doneTime: updateObj.doneTime, type, taskName, projectName, star, typeName: TaskTypeDict.find(m => m.id === type)?.name },
+                    $unset: { userId: '' }
+                },
+                { new: true }
+            )
+        } else {
+            updateTask = await Task.findByIdAndUpdate(
+                id,
+                {
+                    $set: updateObj
+                },
+                { new: true }
+            )
+        }
+        
+        
 
         res.json({
             code: 0,

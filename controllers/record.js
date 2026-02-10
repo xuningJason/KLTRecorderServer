@@ -89,6 +89,104 @@ exports.getRecords = async (req, res) => {
     }
 }
 
+exports.getAllRecordsByParams = async (req, res) => {
+    try {
+        const { phone, startTime, endTime, type } = req.query
+        const { userId } = req.auth
+        const currentUser = await User.findById(userId)
+        
+        // 参数校验
+        // 时间参数必须成对出现或不出现
+        if ((startTime && !endTime) || (!startTime && endTime)) {
+            return res.status(400).json({
+                code: -1,
+                msg: '起始时间必须同时传'
+            })
+        }
+
+        // 手机号格式校验
+        if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+            return res.status(400).json({
+                code: -1,
+                msg: '手机号格式错误'
+            })
+        }
+
+        // 时间格式校验
+        let start, end
+        if (startTime && endTime) {
+            start = new Date(startTime)
+            end = new Date(endTime)
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+                return res.status(400).json({
+                    code: -1,
+                    msg: '时间格式错误'
+                })
+            }
+            if (start > end) {
+                return res.status(400).json({
+                    code: -1,
+                    msg: '时间范围无效'
+                })
+            }
+        }
+
+        let queryConditions = {}
+        
+        if (type === '0' || type === '1' || type === '2') {
+            queryConditions.type = Number(type)
+        }
+        // 处理权限
+        if (phone) {
+            // 非管理员且非本人 -> 拒绝
+            if (!currentUser.editAble && currentUser.phoneNumber !== phone) {
+                return res.json({
+                    code: -1,
+                    msg: '无权访问该用户的数据'
+                })
+            }
+            const user = await User.findOne({ phoneNumber: phone })
+            if (!user) {
+                return res.status(404).json({
+                    code: -1,
+                    msg: '查询的用户不存在'
+                })
+            }
+            queryConditions.userId = user._id
+        } else {
+            // 未传手机号时 普通用户只能查询自己
+            if (!currentUser.editAble) {
+                queryConditions.userId = userId
+            }
+        }
+        
+        if (startTime && endTime) {
+            queryConditions.recordTime = { $gte: start, $lte: end }
+        }
+        
+        // 查询数据
+        const records = await Record.find(queryConditions)
+            .sort({ recordTime: -1 })
+            .select("recordTime remark amount type")
+            .populate({
+                path: 'userId',
+                select: 'phoneNumber userName'
+            })// 关联手机号
+        
+        res.json({
+            code: 0,
+            data: {
+                data: records
+            }
+        })
+    } catch (err) {
+        res.status(500).json({
+            code: -1,
+            msg: '查询失败' + err.message
+        })
+    }
+}
+
 exports.getRecordsByParams = async (req, res) => {
     try {
         const { phone, startTime, endTime, pageNum, pageSize, type } = req.query

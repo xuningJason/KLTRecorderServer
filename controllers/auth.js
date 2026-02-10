@@ -2,11 +2,12 @@ const User = require('../models/User')
 const WX_API = require('../utils/wxapi')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcryptjs')
+const mongoose = require('mongoose')
 
 // 用户登录
 exports.login = async (req, res) => {
     const { code } = req.body
-    console.log("code:", code)
+
     try{
         // 获取 openid 和 session_key
         const response = await WX_API.code2Session(
@@ -15,7 +16,7 @@ exports.login = async (req, res) => {
             process.env.WX_SECRET
         )
         
-        console.log(response.data)
+
 
         
         const { openid, session_key } = response.data
@@ -30,7 +31,7 @@ exports.login = async (req, res) => {
             await user.save()
         }
         
-        console.log("user:", user)
+
 
         // if (!user.phoneNumber) {
         //     return res.status(401).json({
@@ -46,7 +47,7 @@ exports.login = async (req, res) => {
 
         res.json({ code: 0, data: { token, openid } })
     } catch (err) {
-        console.log("login-err:", err)
+
         res.status(500).json({ code: -1, msg: '登录失败' })
     }
 }
@@ -92,7 +93,7 @@ exports.webLogin = async (req, res) => {
 // 获取所有的用户
 exports.getUserList = async (req, res) => {
     try {
-        const users = await User.find()
+        const users = await User.find().populate('role')
         
         res.json({
             code: 0,
@@ -110,7 +111,12 @@ exports.getUserList = async (req, res) => {
 exports.getUserInfo = async (req, res) => {
     try {
         const { userId } = req.auth
-        const userInfo = await User.findById(userId)
+        const userInfo = await User.findById(userId).populate({
+            path: 'role',
+            populate: {
+                path: 'menus'
+            }
+        })
             .select("-__v -sessionKey -openid -unionid")
         if (!userInfo) {
             return res.status(401).json({ code: -1, msg: '用户不存在' })
@@ -314,7 +320,147 @@ exports.updateEditable = async (req, res) => {
     }
 }
 
-// 重置所有人位非员工
+// 编辑用户的员工权限
+exports.updateEmployee = async (req, res) => {
+    const { employee, id } = req.body
+    const { userId } = req.auth
+    
+    try {
+        const user = await User.findById(userId)
+        if (!user.editAble) {
+            return res.json({
+                code: -1,
+                msg: '无权限修改，请联系管理员处理'
+            })
+        }
+        await User.updateOne({ _id: id }, { employee: employee })
+        res.json({
+            code: 0,
+            msg: '更新编辑权限成功'
+        })
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '更新编辑权限失败'
+        })
+    }
+}
+
+// 给用户配置角色
+exports.bindRole2User = async (req, res) => {
+    try {
+        const { id, roles } = req.body
+        
+        if (!id || !roles || (roles && !roles.length)) {
+            return res.json({
+                code: -1,
+                msg: '请将参数补全'
+            })
+        }
+        
+        const user = await User.findByIdAndUpdate(id, 
+            {
+                $set: {
+                    role: roles
+                }
+            },
+            { new: true }
+        )
+        
+        if (!user) {
+            return res.json({
+                code: -1,
+                msg: '用户不存在'
+            })
+        }
+        
+        res.json({
+            code: 0,
+            data: user
+        })
+        
+        
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '绑定角色失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 获取用户的角色详情
+exports.getUserRoleInfo = async (req, res) => {
+    try {
+        const { id } = req.query
+        
+        const user = await User.findById(id).populate('role')
+        
+        if (!user) {
+            return res.json({
+                code: -1,
+                msg: '当前用户不存在'
+            })
+        }
+        
+        res.json({
+            code: 0,
+            data: user.role
+        })
+        
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '获取用户角色失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 获取当前用户的所有菜单
+exports.getAllRoutesByUser = async (req, res) => {
+    try {
+        const { userId } = req.auth
+        
+        const user = await User.findById(userId).populate({
+            path: 'role',
+            select: 'menus',
+            populate: {
+                path: 'menus'
+            }
+        })
+        
+        if (!user) {
+            return res.json({
+                code: -1,
+                msg: '用户不存在'
+            })
+        }
+        
+        const mergedMenus = []
+        const uniqueNames = new Set()
+        
+        user.role.forEach(item => {
+            item.menus.forEach(route => {
+                if (!uniqueNames.has(route.name)) {
+                    uniqueNames.add(route.name)
+                    mergedMenus.push(route)
+                }
+            })
+        })
+        
+        res.json({
+            code: 0,
+            data: mergedMenus
+        })
+        
+    } catch (err) {
+        res.json({
+            code: -1,
+            msg: '获取用户菜单失败:' + Object.values(err.errors).map(e => e.message).join('，')
+        })
+    }
+}
+
+// 重置所有人为非员工
 exports.resetAllUserEmployee = async (req, res) => {
     try {
         const result = await User.updateMany(

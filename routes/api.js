@@ -4,6 +4,11 @@ const authController = require('../controllers/auth')
 const authMiddleware = require('../middlewares/auth')
 const recordController = require('../controllers/record')
 const taskController = require('../controllers/task')
+const missionController = require('../controllers/mission')
+const routesController = require('../controllers/routes')
+const roleController = require('../controllers/role')
+const testdataController = require('../controllers/testdata')
+const projectController = require('../controllers/project')
 
 // 用户登录
 router.post('/login', authController.login)
@@ -41,6 +46,9 @@ router.post('/webLogin', authController.webLogin)
 // 网页端获取记录，根据参数获取
 router.get('/getRecordsByParams', authMiddleware, recordController.getRecordsByParams)
 
+// 网页端获取所有记录，按条件，不分页，用来导出xlsx
+router.get('/getAllRecordsByParams', authMiddleware, recordController.getAllRecordsByParams)
+
 // 网页端获取所有的用户列表
 router.get('/getUserList', authMiddleware, authController.getUserList)
 
@@ -67,5 +75,89 @@ router.get('/getTaskDetail', authMiddleware, taskController.getTaskDetail)
 
 // 编辑任务
 router.post('/updateTask', authMiddleware, taskController.updateTask)
+
+// 编辑员工权限
+router.post('/updateEmployee', authMiddleware, authController.updateEmployee)
+
+// 新建mission
+router.post('/createMission', authMiddleware, missionController.createMission)
+
+// 删除mission
+router.get('/deleteMission', authMiddleware, missionController.deleteMission)
+
+// 获取mission列表
+router.get('/getMissionList', authMiddleware, missionController.getMissionList)
+
+// 开始mission
+router.get('/startMission', authMiddleware, missionController.startMission)
+
+// 检查mission是否超时
+router.get('/checkMissionOvertime', authMiddleware, missionController.checkMissionOvertime)
+
+// 完成mission
+router.get('/completeMission', authMiddleware, missionController.completeMission)
+
+// 获取mission详情
+router.get('/getMissionDetail', authMiddleware, missionController.getMissionDetail)
+
+// 编辑mission
+router.post('/updateMission', authMiddleware, missionController.updateMission)
+
+// 创建路由
+router.post('/createRoute', authMiddleware, routesController.createRoute)
+
+// 删除路由
+router.get('/deleteRoute', authMiddleware, routesController.deleteRoute)
+
+// 获取路由详情
+router.get('/getRouteDetail', authMiddleware, routesController.getRouteDetail)
+
+// 编辑路由
+router.post('/updateRoute', authMiddleware, routesController.updateRoute)
+
+// 获取路由列表
+router.get('/getRoutesList', authMiddleware, routesController.getRoutesList)
+
+// 创建角色
+router.post('/createRole', authMiddleware, roleController.createRole)
+
+// 获取角色详情
+router.get('/getRoleDetail', authMiddleware, roleController.getRoleDetail)
+
+// 编辑角色
+router.post('/updateRole', authMiddleware, roleController.updateRole)
+
+// 获取角色列表
+router.get('/getRoleList', authMiddleware, roleController.getRoleList)
+
+// 给用户绑定角色
+router.post('/bindRole2User', authMiddleware, authController.bindRole2User)
+
+// 获取用户的所有菜单
+router.get('/getAllRoutesByUser', authMiddleware, authController.getAllRoutesByUser)
+
+// 获取用户的角色详情
+router.get('/getUserRoleInfo', authMiddleware, authController.getUserRoleInfo)
+
+// 测试一下
+router.post('/createTestData', testdataController.createTestData)
+
+// 给Mission添加或编辑备注
+router.post('/updateMissionRemark', authMiddleware, missionController.updateMissionRemark)
+
+// 新增项目
+router.post('/createProject', authMiddleware, projectController.createProject)
+
+// 删除项目
+router.get('/deleteProject', authMiddleware, projectController.deleteProject)
+
+// 获取项目列表
+router.get('/getProjectList', authMiddleware, projectController.getProjectList)
+
+// 获取项目详情
+router.get('/getProjectDetail', authMiddleware, projectController.getProjectDetail)
+
+// 编辑项目
+router.post('/updateProject', authMiddleware, projectController.updateProject)
 
 module.exports = router
