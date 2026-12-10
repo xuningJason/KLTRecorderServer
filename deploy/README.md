@@ -1,5 +1,13 @@
 # 前后端发布
 
+## 分开发布（2026-12-10）
+- 双击 deploy-frontend.bat：只构建、上传、备份和更新前端，不检查或重启 PM2，不修改后端文件。
+- 双击 deploy-backend.bat：只检查、上传、备份和更新后端，不构建或修改前端。
+- deploy.bat 保留前后端一起发布；也可传 -Scope frontend 或 -Scope backend。
+- 只打包测试：`./deploy-frontend.bat -PackageOnly` 或 `./deploy-backend.bat -PackageOnly`，均不连接生产服务器。
+- 新版本将范围保存在服务器发布目录的 scope 文件中，手动及自动回滚按该范围执行。传给回滚命令的 -Scope 不会覆盖发布记录。旧发布使用旧目录内的 remote.sh，保持旧行为。
+- 以下通用流程只对选中部分执行；仅前端发布不重启后端，依赖一致性检查仅用于后端。拆分版本已做语法检查，真实发布及回滚仍待验证。
+
 在 G:\KLTRecorderServer 双击 deploy.bat，或在 PowerShell 执行 `./deploy.bat`，将真实发布到生产。本次仅制作脚本，尚未执行生产发布。
 
 ## 前提与范围

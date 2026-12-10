@@ -7,6 +7,7 @@ KLTRecorderServer：记账管理系统后端，与 G:\CRTRecorderFrontend 前端
 2026-12-10：配合前端发票管理新增金额列及金额上下限筛选。
 
 # Requirement Changes
+2026-12-10：发布拆分为 deploy-frontend.bat（仅前端，不操作 PM2）和 deploy-backend.bat（仅后端，不构建前端）；原 deploy.bat 保留全部发布。支持 -PackageOnly；远端 scope 记录决定备份、检查和回滚范围。未执行生产发布。
 本次先完成只读检查，随后用户授权实现上述发票金额需求；不涉及其他业务改造。
 
 # Current Architecture
@@ -40,7 +41,7 @@ POST /api/getInvoiceList：minAmount/maxAmount 可省略、null 或空字符串�
 # Known Issues
 config/db.js 存在硬编码数据库凭据，本说明书不记录值；发布脚本保留生产 config，不上传本地 config。
 发布为原目录覆盖并重启，有短暂停机；自动回滚不能覆盖突然断电/强杀等情况，保留手动回滚入口。仅在依赖声明相同的情况下复用生产依赖，不支持首次安装或依赖升级。详见 deploy/README.md。
-README 仍是模板。前端 AGENTS.md 中部分后端缺失描述已过时，应以当前代码和部署版本为准。
+README.md 已按用户要求精简为项目简介、部署入口和必要注意事项，详细操作保留在 deploy/README.md。前端 AGENTS.md 中部分后端缺失描述已过时，应以当前代码和部署版本为准。
 存在另一工作空间 G:\crt服务端最新版\KLTRecorderServer；本次修改仅在 G:\KLTRecorderServer，部署来源待确认。
 
 # Technical Decisions
@@ -50,12 +51,13 @@ README 仍是模板。前端 AGENTS.md 中部分后端缺失描述已过时，�
 本次无失败或废弃实现；不在前端分页后过滤金额，以免总数错误。
 
 # Testing Status
+拆分发布版本通过 PowerShell 解析、Bash 语法及差异检查；尚未真实发布或回滚。
 部署脚本通过 PowerShell 解析及 Bash 语法检查；未运行完整打包、生产发布或真实回滚测试。首次发布后需验证登录、发票金额和范围筛选。
 node --check controllers/expend.js、git diff --check 通过（Git 有 LF/CRLF 提示）。
 使用 Node VM 和模拟模型验证 11 组控制器输入：无筛选、零下限、单上限、相等边界、反向范围、负数、超两位小数、布尔值、对象、非有限字符串和空值；确认 amount 返回投影及列表/计数共用条件。通过；未连接数据库，不等同真实联调。
 
 # Current Development State
-检查时分支 main、HEAD 27d01a9，工作区干净。本次修改 controllers/expend.js 并新增本文件；未提交。package.json 无测试脚本。
+2026-12-10 更新 README 时，最近提交 b46e033（发票新增金额查询，一键部署脚本）。工作区已有拆分部署相关修改及新增入口，本次保留并更新 README.md 和本文件；未执行提交。package.json 无测试脚本。
 
 # Next Steps
 先审阅差异，再在实际运行环境验证发票金额功能；其他历史功能按用户需求逐项联调。
