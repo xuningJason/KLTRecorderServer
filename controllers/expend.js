@@ -331,6 +331,8 @@ exports.getInvoiceList = async (req, res) => {
             createStartTime,
             createEndTime,
             invoiceStatus = '',
+            minAmount,
+            maxAmount,
             pageNum = 1,
             pageSize = 10
         } = req.body || {}
@@ -366,6 +368,22 @@ exports.getInvoiceList = async (req, res) => {
             sourceId: CRT_SOURCE_ID
         }
 
+        const amountRange = {}
+        for (const [value, operator] of [[minAmount, '$gte'], [maxAmount, '$lte']]) {
+            if (value === undefined || value === null || value === '') continue
+            if (!['string', 'number'].includes(typeof value) ||
+                !/^\d+(\.\d{1,2})?$/.test(String(value)) ||
+                !Number.isFinite(Number(value))) {
+                return res.status(400).json({ code: -1, msg: '请输入有效金额，最多两位小数' })
+            }
+            amountRange[operator] = Number(value)
+        }
+        if (amountRange.$gte !== undefined && amountRange.$lte !== undefined &&
+            amountRange.$gte > amountRange.$lte) {
+            return res.status(400).json({ code: -1, msg: '最低金额不能大于最高金额' })
+        }
+        if (Object.keys(amountRange).length) queryConditions.amount = amountRange
+
         if (invoiceDateRange.start) {
             queryConditions.invoiceDate = {
                 $gte: invoiceDateRange.start,
@@ -392,7 +410,7 @@ exports.getInvoiceList = async (req, res) => {
                 .skip((currentPage - 1) * currentPageSize)
                 .limit(currentPageSize)
                 .sort({ invoiceDate: -1, createTime: -1 })
-                .select('createTime createUser projectName projectId remark taxFileKey taxFileKeys invoiceDate sourceId sourceName')
+                .select('createTime createUser projectName projectId amount remark taxFileKey taxFileKeys invoiceDate sourceId sourceName')
                 .populate({
                     path: 'createUser',
                     select: 'userName'
