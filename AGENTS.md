@@ -7,6 +7,7 @@ KLTRecorderServer：记账管理系统后端，与 G:\CRTRecorderFrontend 前端
 2026-12-10：配合前端发票管理新增金额列及金额上下限筛选。
 
 # Requirement Changes
+本轮修复：用户确认 MongoDB 暂不支持事务，不引入跨记录事务或修改数据库部署；管理员仅以 editAble=true 判定，普通用户仅修改/删除本人记录。用户随后明确附件可由所有登录用户查看，保留现有附件查询与签名访问方式。前端文件不修改。
 2026-12-10：发布拆分为 deploy-frontend.bat（仅前端，不操作 PM2）和 deploy-backend.bat（仅后端，不构建前端）；原 deploy.bat 保留全部发布。支持 -PackageOnly；远端 scope 记录决定备份、检查和回滚范围。未执行生产发布。
 本次先完成只读检查，随后用户授权实现上述发票金额需求；不涉及其他业务改造。
 
@@ -29,6 +30,8 @@ POST /api/getInvoiceList：minAmount/maxAmount 可省略、null 或空字符串�
 发票列表固定 sourceId=1（CRT），支持既有日期、发票状态及分页条件，pageSize 最大 100。
 
 # Completed Work
+后端加固：User JSON 序列化移除 password/sessionKey/openid/unionid（登录内部字段不变）；支出保存补 await；修复修改密码查询未 await；控制器异常处理兼容无 err.errors；金额校验复用于支出、收入、记录和回款（保留记录/回款有符号行为）。新增 access 中间件限制角色/菜单管理为管理员；审批/打款按 DEFAULT_AUDIT 角色，审批另要求本人是 wishAuditUser，记录/项目/支出/任务/Mission 修改删除检查本人归属。附件查看不限制归属。
+打款使用 Project.appliedPaymentIds 与余额 $inc 同一次原子更新去重；Expend.paymentProcessing 标记可恢复流程，失败后重试同一支出。核对项目与支出归属、已审批状态、金额；已打款直接成功返回，禁止删除已打款或处理中支出。
 2026-12-10：getInvoiceList 返回 amount；金额条件在数据库分页前加入，列表与总数共用筛选条件；非法金额返回 HTTP 400。
 代码已有合同联合更新 updateProjectWithContract（返回 contractUpdateVersion=1）、附件替换、回款日期明细和年度回款接口。本次未完整验证这些功能。
 
@@ -39,6 +42,8 @@ POST /api/getInvoiceList：minAmount/maxAmount 可省略、null 或空字符串�
 部署后核对金额显示、单边/双边筛选、分页总数及与日期/发票状态组合筛选。
 
 # Known Issues
+不使用事务：打款失败期间可能暂时出现余额已扣但支出仍待完成，需重试同一支出；其他合同/收入多记录保存仍无事务保证。新增字段随模型写入，无需 MongoDB 配置或历史迁移；appliedPaymentIds 长期增长需后续按规模评估。不要在新流程处理中回滚到旧打款代码，否则旧代码不识别去重标记。
+用户随后要求审批/打款与前端一致：DEFAULT_AUDIT 可打款，审批还须本人是指定审批人；editAble 不绕过这两项角色检查。前端 HTTP 错误提示较笼统，未调整前端。
 config/db.js 存在硬编码数据库凭据，本说明书不记录值；发布脚本保留生产 config，不上传本地 config。
 发布为原目录覆盖并重启，有短暂停机；自动回滚不能覆盖突然断电/强杀等情况，保留手动回滚入口。仅在依赖声明相同的情况下复用生产依赖，不支持首次安装或依赖升级。详见 deploy/README.md。
 README.md 已按用户要求精简为项目简介、部署入口和必要注意事项，详细操作保留在 deploy/README.md。前端 AGENTS.md 中部分后端缺失描述已过时，应以当前代码和部署版本为准。
@@ -51,6 +56,8 @@ README.md 已按用户要求精简为项目简介、部署入口和必要注意�
 本次无失败或废弃实现；不在前端分页后过滤金额，以免总数错误。
 
 # Testing Status
+本轮权限调整通过 7 组模拟用例（含非管理员审核角色、无角色管理员、指定/非指定审批人和路径大小写）及语法检查；前端未修改。
+本轮通过所有 controllers/middlewares/models/utils JS 语法检查；User JSON 敏感字段过滤测试；模拟打款项目不匹配、扣款后状态保存失败、重试恢复和重复打款均通过，金额边界用例通过。尚未连接真实数据库或执行生产发布。
 拆分发布版本通过 PowerShell 解析、Bash 语法及差异检查；尚未真实发布或回滚。
 部署脚本通过 PowerShell 解析及 Bash 语法检查；未运行完整打包、生产发布或真实回滚测试。首次发布后需验证登录、发票金额和范围筛选。
 node --check controllers/expend.js、git diff --check 通过（Git 有 LF/CRLF 提示）。

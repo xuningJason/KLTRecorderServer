@@ -18,7 +18,7 @@ exports.createTestData = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '新建失败：' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '新建失败：' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

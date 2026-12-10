@@ -31,7 +31,7 @@ exports.createRole = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '角色创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '角色创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -58,7 +58,7 @@ exports.getRoleDetail = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取角色详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取角色详情失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -100,7 +100,7 @@ exports.updateRole = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑角色失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑角色失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -116,7 +116,7 @@ exports.getRoleList = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取角色列表失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取角色列表失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

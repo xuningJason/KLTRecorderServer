@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 
 const ProjectSchema = new mongoose.Schema({
+    appliedPaymentIds: [{ type: mongoose.Schema.Types.ObjectId }],
     createTime: {
         type: Date,
         default: Date.now

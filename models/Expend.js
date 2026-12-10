@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 
 const ExpendSchema = new mongoose.Schema({
+    paymentProcessing: { type: Boolean, default: false },
     createTime: {
         type: Date,
         default: Date.now

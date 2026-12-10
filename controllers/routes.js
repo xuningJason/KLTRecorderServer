@@ -36,7 +36,7 @@ exports.createRoute = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '菜单创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '菜单创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -64,7 +64,7 @@ exports.deleteRoute = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '菜单删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '菜单删除失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -91,7 +91,7 @@ exports.getRouteDetail = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取菜单详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取菜单详情失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -120,7 +120,7 @@ exports.updateRoute = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑菜单失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑菜单失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -136,7 +136,7 @@ exports.getRoutesList = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取菜单失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取菜单失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

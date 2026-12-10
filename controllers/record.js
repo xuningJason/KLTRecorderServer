@@ -1,3 +1,4 @@
+const validAmount = require('../utils/amount')
 const Record = require('../models/Record')
 const User = require('../models/User')
 
@@ -5,6 +6,7 @@ const User = require('../models/User')
 exports.createRecord = async (req, res) => {
     try {
         const { amount, remark, type } = req.body
+        if (!validAmount(amount, { signed: true })) return res.status(400).json({ code: -1, msg: '金额格式错误，最多两位小数' })
         const userId = req.auth.userId
 
         // 创建新纪录
@@ -28,7 +30,7 @@ exports.createRecord = async (req, res) => {
         if (err.name === 'ValidationError') {
             return res.status(400).json({
                 code: -1,
-                msg: '数据校验失败：' + Object.values(err.errors).map(e => e.message).join('，')
+                msg: '数据校验失败：' + Object.values(err.errors || {}).map(e => e.message).join('，')
             })
         }
         res.status(500).json({

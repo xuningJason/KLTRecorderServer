@@ -271,7 +271,7 @@ exports.updatePassword = async (req, res) => {
         })
     }
     try {
-        const user = User.findById(userId)
+        const user = await User.findById(userId)
 
         if (!user) {
             return res.json({
@@ -282,7 +282,7 @@ exports.updatePassword = async (req, res) => {
     
         const hashPassword = await bcrypt.hash(password, 10)
 
-        await user.findOneAndUpdate({ _id: userId }, { $set: { userName: userName, password: hashPassword } })
+        await User.updateOne({ _id: userId }, { $set: { userName: userName, password: hashPassword } })
 
         res.json({
             code: 0,
@@ -385,7 +385,7 @@ exports.bindRole2User = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '绑定角色失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '绑定角色失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -412,7 +412,7 @@ exports.getUserRoleInfo = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取用户角色失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取用户角色失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -457,7 +457,7 @@ exports.getAllRoutesByUser = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取用户菜单失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取用户菜单失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

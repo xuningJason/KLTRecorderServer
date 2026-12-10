@@ -62,7 +62,7 @@ exports.createTask = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '任务创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '任务创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -90,7 +90,7 @@ exports.deleteTask = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '任务删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '任务删除失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -133,7 +133,7 @@ exports.getTasksByStatus = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '查找任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '查找任务失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -163,7 +163,7 @@ exports.getTaskDetail = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取任务详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取任务详情失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -267,7 +267,7 @@ exports.updateTask = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '更新任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '更新任务失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

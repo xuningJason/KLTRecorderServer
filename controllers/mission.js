@@ -53,7 +53,7 @@ exports.createMission = async (req, res) => {
     } catch(err) {
         res.json({
             code: -1,
-            msg: '任务创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '任务创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -78,7 +78,7 @@ exports.deleteMission = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '任务删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '任务删除失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -137,7 +137,7 @@ exports.getMissionList = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取任务列表失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取任务列表失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -184,7 +184,7 @@ exports.startMission = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '开始任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '开始任务失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -215,7 +215,7 @@ exports.checkMissionOvertime = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '检查任务状态失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '检查任务状态失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -252,7 +252,7 @@ exports.completeMission = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '完成任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '完成任务失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -275,7 +275,7 @@ exports.getMissionDetail = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取任务详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取任务详情失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -324,7 +324,7 @@ exports.updateMission = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑任务失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑任务失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -348,7 +348,7 @@ exports.updateMissionRemark = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑任务备注失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑任务备注失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }

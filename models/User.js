@@ -19,6 +19,17 @@ const UserSchema = new mongoose.Schema({
     }]
 })
 
+// Keep credentials available to authentication internally, but never serialize them to API responses.
+UserSchema.set('toJSON', {
+    transform(doc, ret) {
+        delete ret.password
+        delete ret.sessionKey
+        delete ret.openid
+        delete ret.unionid
+        return ret
+    }
+})
+
 // 在保存用户前自动生成userId
 UserSchema.pre('save', async function (next) {
     if (this.isNew) { // 仅对新文档生效

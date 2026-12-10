@@ -1,3 +1,4 @@
+const validAmount = require('../utils/amount')
 const User = require('../models/User')
 const Expend = require('../models/Expend')
 const Project = require('../models/Project')
@@ -120,6 +121,7 @@ exports.createExpend = async (req, res) => {
                 msg: '请将参数补全！'
             })
         }
+        if (!validAmount(amount, { zero: false })) return res.status(400).json({ code: -1, msg: '支出金额须大于零且最多两位小数' })
         const project = await Project.findById(projectId)
         if (!project) {
             return res.json({
@@ -147,7 +149,7 @@ exports.createExpend = async (req, res) => {
             settlementTypeName
         })
         expend.project = project
-        expend.save()
+        await expend.save()
         res.json({
             code: 0,
             data: {
@@ -158,7 +160,7 @@ exports.createExpend = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -266,7 +268,7 @@ exports.getExpendList = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -557,8 +559,8 @@ exports.downloadInvoiceFiles = async (req, res) => {
 exports.deleteExpend = async (req, res) => {
     try {
         const { id } = req.query
-        const deletedExpend = await Expend.findByIdAndDelete({
-            _id: id
+        const deletedExpend = await Expend.findOneAndDelete({
+            auditStatus: { $ne: 2 }, paymentProcessing: { $ne: true }, _id: id
         })
         if (!deletedExpend) {
             return res.json({
@@ -573,7 +575,7 @@ exports.deleteExpend = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '删除失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -597,6 +599,7 @@ exports.auditExpend = async (req, res) => {
                 msg: '支出记录不存在'
             })
         }
+        if (expend.auditStatus !== 0 || expend.paymentProcessing) return res.status(409).json({ code: -1, msg: '仅可审批待审批支出' })
         expend.auditUserName = currentUser.userName
         expend.auditTime = new Date()
         expend.auditStatus = 1
@@ -609,7 +612,7 @@ exports.auditExpend = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '审批失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '审批失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -722,7 +725,7 @@ exports.editRemark = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '添加备注失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '添加备注失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -730,39 +733,37 @@ exports.editRemark = async (req, res) => {
 exports.makePayment = async (req, res) => {
     try {
         const { id, projectId, backFileKey } = req.query
-        const { userId } = req.auth
-        if (!backFileKey) {
-            return res.json({
-                code: -1,
-                msg: '请上传回单！'
-            })
+        if (![id, projectId].every(isValidObjectId) || typeof backFileKey !== 'string' || !backFileKey.trim()) {
+            return res.status(400).json({ code: -1, msg: '请填写正确的支出、项目和回单' })
         }
-        const currentUser = await User.findById(userId)
-        const project = await Project.findById(projectId)
+        const currentUser = await User.findById(req.auth.userId)
         const expend = await Expend.findById(id)
-        if (!expend) {
-            return res.json({
-                code: -1,
-                msg: '支出记录不存在'
-            })
+        if (!expend) return res.status(404).json({ code: -1, msg: '支出不存在' })
+        const ownerProject = String(expend.project || expend.projectId)
+        if (ownerProject !== projectId) return res.status(400).json({ code: -1, msg: '支出与项目不匹配' })
+        if (expend.auditStatus === 2) return res.json({ code: 0, msg: '该支出已打款，无需重复操作' })
+        if (expend.auditStatus !== 1 || !validAmount(expend.amount, { zero: false })) {
+            return res.status(400).json({ code: -1, msg: '仅可对金额有效的已审批支出打款' })
         }
-        expend.backFileKey = backFileKey
-        expend.auditStatus = 2
-        expend.auditStatusName = '已打款'
-        expend.paymentUserName = currentUser.userName
-        expend.paymentTime = new Date()
-        project.balance = project.balance - expend.amount
-        await expend.save()
-        await project.save()
-        res.json({
-            code: 0,
-            msg: '打款成功'
+        if (!await Project.exists({ _id: ownerProject })) return res.status(404).json({ code: -1, msg: '项目不存在' })
+        // Persist the intent before touching the balance. A retry resumes the same operation.
+        const intent = await Expend.findOneAndUpdate({ _id: id, auditStatus: 1, paymentProcessing: { $ne: true } }, {
+            $set: { paymentProcessing: true, backFileKey: backFileKey.trim(), paymentUserName: currentUser.userName, paymentTime: new Date() }
+        }, { new: true })
+        const pending = intent || await Expend.findById(id)
+        if (pending.auditStatus === 2) return res.json({ code: 0, msg: '该支出已打款' })
+        if (!pending.paymentProcessing || pending.auditStatus !== 1) return res.status(409).json({ code: -1, msg: '支出状态已变化，请刷新' })
+        // Deduplication marker and balance deduction are one atomic document update.
+        await Project.updateOne({ _id: ownerProject, appliedPaymentIds: { $ne: expend._id } }, {
+            $inc: { balance: -expend.amount }, $addToSet: { appliedPaymentIds: expend._id }
         })
+        if (!await Project.exists({ _id: ownerProject, appliedPaymentIds: expend._id })) throw new Error('payment not applied')
+        await Expend.updateOne({ _id: id, auditStatus: 1, paymentProcessing: true }, {
+            $set: { auditStatus: 2, auditStatusName: '已打款', paymentProcessing: false }
+        })
+        return res.json({ code: 0, msg: '打款成功' })
     } catch (err) {
-        res.json({
-            code: -1,
-            msg: '打款失败:' + Object.values(err.errors).map(e => e.message).join('，')
-        })
+        return res.status(500).json({ code: -1, msg: '打款未完成，请重试同一支出；系统将避免重复扣款' })
     }
 }
 

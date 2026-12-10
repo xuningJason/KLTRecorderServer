@@ -20,7 +20,7 @@ router.post('/login', authController.login)
 router.post('/webLogin', authController.webLogin)
 
 // 文件上传相关
-router.use(authMiddleware, fileRoutes)
+router.use(authMiddleware, require('../middlewares/access'), fileRoutes)
 
 // 获取用户信息
 router.get('/getUserInfo', authMiddleware, authController.getUserInfo)

@@ -1,3 +1,4 @@
+const validAmount = require('../utils/amount')
 const mongoose = require('mongoose')
 const Project = require('../models/Project')
 const Income = require('../models/Income')
@@ -38,7 +39,7 @@ exports.createProject = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '项目创建失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '项目创建失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -63,7 +64,7 @@ exports.deleteProject = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '项目删除失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '项目删除失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -98,7 +99,7 @@ exports.getProjectList = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取项目列表失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取项目列表失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -124,7 +125,7 @@ exports.getProjectDetail = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '获取项目详情失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '获取项目详情失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -160,7 +161,7 @@ exports.updateProject = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑项目失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑项目失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -377,7 +378,7 @@ exports.updateProjectStatus = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '编辑项目失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '编辑项目失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -386,6 +387,7 @@ exports.updateProjectStatus = async (req, res) => {
 exports.incomeAmount = async (req, res) => {
     try {
         const { projectId, incomeDate, amount, voucherNo, remark } = req.body
+        if (!validAmount(amount, { zero: false })) return res.status(400).json({ code: -1, msg: '收入金额须大于零且最多两位小数' })
         const userId = req.auth.userId
         const currentUser = await User.findById(userId)
         if (!amount || !voucherNo || !incomeDate) {
@@ -429,7 +431,7 @@ exports.incomeAmount = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '审核失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '审核失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
@@ -461,7 +463,7 @@ exports.incomeAmount = async (req, res) => {
 //     } catch (err) {
 //         res.json({
 //             code: -1,
-//             msg: '回款失败:' + Object.values(err.errors).map(e => e.message).join('，')
+//             msg: '回款失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
 //         })
 //     }
 // }
@@ -483,7 +485,7 @@ exports.backMoney = async (req, res) => {
 
         // 当前保留原接口允许 0 和负数的行为。
         // 如果业务规定回款必须大于 0，可改为 amount <= 0。
-        if (!Number.isFinite(amount)) {
+        if (!validAmount(backMoney, { signed: true })) {
             return res.json({
                 code: -1,
                 msg: '回款金额无效'
@@ -623,7 +625,7 @@ exports.finishProject = async (req, res) => {
     } catch (err) {
         res.json({
             code: -1,
-            msg: '结题失败:' + Object.values(err.errors).map(e => e.message).join('，')
+            msg: '结题失败:' + Object.values(err.errors || {}).map(e => e.message).join('，')
         })
     }
 }
