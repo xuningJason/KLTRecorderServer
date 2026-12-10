@@ -133,7 +133,7 @@ exports.getAllRecordsByParams = async (req, res) => {
 
         let queryConditions = {}
         
-        if (type === '0' || type === '1' || type === '2') {
+        if (['0', '1', '2', '3', '4'].includes(type)) {
             queryConditions.type = Number(type)
         }
         // 处理权限
@@ -231,7 +231,7 @@ exports.getRecordsByParams = async (req, res) => {
 
         let queryConditions = {}
 
-        if (type === '0' || type === '1' || type === '2') {
+        if (['0', '1', '2', '3', '4'].includes(type)) {
             queryConditions.type = Number(type)
         }
 

@@ -9,9 +9,18 @@ const routesController = require('../controllers/routes')
 const roleController = require('../controllers/role')
 const testdataController = require('../controllers/testdata')
 const projectController = require('../controllers/project')
+const expendController = require('../controllers/expend')
+const fileRoutes = require('./file')
+
 
 // 用户登录
 router.post('/login', authController.login)
+
+// 网页端登录
+router.post('/webLogin', authController.webLogin)
+
+// 文件上传相关
+router.use(authMiddleware, fileRoutes)
 
 // 获取用户信息
 router.get('/getUserInfo', authMiddleware, authController.getUserInfo)
@@ -40,8 +49,6 @@ router.post('/updateEditable', authMiddleware, authController.updateEditable)
 // 设置登录密码
 router.post('/updateAcount', authMiddleware, authController.updatePassword)
 
-// 网页端登录
-router.post('/webLogin', authController.webLogin)
 
 // 网页端获取记录，根据参数获取
 router.get('/getRecordsByParams', authMiddleware, recordController.getRecordsByParams)
@@ -159,5 +166,61 @@ router.get('/getProjectDetail', authMiddleware, projectController.getProjectDeta
 
 // 编辑项目
 router.post('/updateProject', authMiddleware, projectController.updateProject)
+
+// 编辑项目及合同信息
+router.post(
+    '/updateProjectWithContract',
+    authMiddleware,
+    projectController.updateProjectWithContract
+)
+
+// 编辑项目的状态
+router.get('/updateProjectStatus', authMiddleware, projectController.updateProjectStatus)
+
+// 充值
+router.post('/incomeAmount', authMiddleware, projectController.incomeAmount)
+
+// 项目回款
+router.get('/backMoney', authMiddleware, projectController.backMoney)
+
+// 项目结题
+router.get('/finishProject', authMiddleware, projectController.finishProject)
+
+// 支出创建
+router.post('/createExpend', authMiddleware, expendController.createExpend)
+
+// 获取支出列表
+router.post('/getExpendList', authMiddleware, expendController.getExpendList)
+
+// 删除支出记录
+router.get('/deleteExpend', authMiddleware, expendController.deleteExpend)
+
+// 审核支出
+router.get('/auditExpend', authMiddleware, expendController.auditExpend)
+
+// 添加支出发票
+router.get('/addTaxFile', authMiddleware, expendController.addTaxFile)
+router.post('/addTaxFile', authMiddleware, expendController.addTaxFile)
+
+// 支出打款
+router.get('/makePayment', authMiddleware, expendController.makePayment)
+
+// 添加支出备注
+router.post('/editRemark', authMiddleware, expendController.editRemark)
+
+router.post('/getInvoiceList', authMiddleware, expendController.getInvoiceList)
+
+router.post('/downloadInvoiceFiles', authMiddleware, expendController.downloadInvoiceFiles)
+
+router.get('/getExpendDetail', authMiddleware, expendController.getExpendDetail)
+
+router.get('/getAnnualBackMoney', authMiddleware, projectController.getAnnualBackMoney)
+
+// 替换支出附件
+router.post(
+    '/replaceExpendAttachment',
+    authMiddleware,
+    expendController.replaceExpendAttachment
+)
 
 module.exports = router

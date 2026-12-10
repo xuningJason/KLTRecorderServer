@@ -3,6 +3,7 @@ const WX_API = require('../utils/wxapi')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcryptjs')
 const mongoose = require('mongoose')
+const Role = require('../models/Role')
 
 // 用户登录
 exports.login = async (req, res) => {
@@ -24,7 +25,8 @@ exports.login = async (req, res) => {
         // 查找或创建用户
         let user = await User.findOne({ openid })
         if (!user) {
-            user = new User({ openid, sessionKey: session_key })
+            const defaultRole = await Role.findOne({ type: 'DEFAULT' }).select('_id')
+            user = new User({ openid, sessionKey: session_key, role: [defaultRole._id] })
             await user.save()
         } else {
             user.sessionKey = session_key

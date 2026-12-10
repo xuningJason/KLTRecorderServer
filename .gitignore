@@ -18,6 +18,11 @@ selenium-debug.log
 *.njsproj
 *.sln
 *.local
-
+.env
 package-lock.json
 yarn.lock
+
+# 环境变量及敏感配置文件
+.env
+.env.*
+!.env.example
