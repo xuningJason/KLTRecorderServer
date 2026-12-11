@@ -13,8 +13,8 @@ const owned = {
     '/deleteRecord': [Record, 'userId'],
     '/deleteExpend': [Expend, 'createUser'], '/editRemark': [Expend, 'createUser'],
     '/addTaxFile': [Expend, 'createUser'], '/replaceExpendAttachment': [Expend, 'createUser'],
-    '/deleteProject': [Project, 'createUser'], '/updateProject': [Project, 'createUser'],
-    '/updateProjectWithContract': [Project, 'createUser'], '/updateProjectStatus': [Project, 'createUser'],
+    // Project basic/contract edits are available to every authenticated user.
+    '/deleteProject': [Project, 'createUser'], '/updateProjectStatus': [Project, 'createUser'],
     '/incomeAmount': [Project, 'createUser', 'projectId'], '/backMoney': [Project, 'createUser'],
     '/finishProject': [Project, 'createUser']
 }
