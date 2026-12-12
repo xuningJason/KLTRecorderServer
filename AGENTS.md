@@ -7,6 +7,8 @@ KLTRecorderServer：记账管理系统后端，与 G:\CRTRecorderFrontend 前端
 2026-12-10：配合前端发票管理新增金额列及金额上下限筛选。
 
 # Requirement Changes
+2026-12-12：用户要求项目主列表仅保留项目名称、负责人、合同总额、余额、回款；其他项目信息及操作入口移到点击项目名的详情/历史支出弹窗顶部。本次为前端布局修改，不改后端接口。
+2026-12-12：用户自行配置运营管理菜单，移除 getAllRoutesByUser 中自动插入菜单的逻辑。组件路径为 operations；运营页面与接口权限保持不变。
 2026-12-11：项目基本信息与合同编辑（updateProject、updateProjectWithContract）向所有已登录用户开放，不再检查创建人或 editAble；删除、状态变更、回款和结题等其他操作保留原权限。前端无需修改。
 本轮修复：用户确认 MongoDB 暂不支持事务，不引入跨记录事务或修改数据库部署；管理员仅以 editAble=true 判定，普通用户仅修改/删除本人记录。用户随后明确附件可由所有登录用户查看，保留现有附件查询与签名访问方式。前端文件不修改。
 2026-12-10：发布拆分为 deploy-frontend.bat（仅前端，不操作 PM2）和 deploy-backend.bat（仅后端，不构建前端）；原 deploy.bat 保留全部发布。支持 -PackageOnly；远端 scope 记录决定备份、检查和回滚范围。未执行生产发布。
@@ -17,6 +19,9 @@ Node.js CommonJS、Express 4、Mongoose 8 / MongoDB；JWT 认证；ali-oss 存�
 请求链路：app.js → routes/api.js → controllers → models。
 
 # Key Files and Modules
+- models/OperatingExpense.js、routes/operations.js：独立运营费用，金额整数分 amountCents，费用日期 yyyy-MM-dd，pending/approved/paid 状态；GET/POST /api/operations、POST /api/operations/:id/edit|approve|pay|invoices|delete。待审批可编辑删除，发票追加去重；无项目关联，不修改项目余额。
+- 前端 src/views/operations.vue：列表、筛选、合计、附件查看、登记及流转。菜单由用户通过菜单管理及角色配置维护，组件路径 operations；不再自动插入。
+
 - app.js：启动服务、连接数据库、挂载 /api。
 - routes/api.js：业务接口；routes/file.js：附件上传及签名 URL。
 - controllers/expend.js、models/Expend.js：支出、发票、附件替换。
@@ -37,6 +42,7 @@ POST /api/getInvoiceList：minAmount/maxAmount 可省略、null 或空字符串�
 代码已有合同联合更新 updateProjectWithContract（返回 contractUpdateVersion=1）、附件替换、回款日期明细和年度回款接口。本次未完整验证这些功能。
 
 # Work In Progress
+2026-12-11：运营管理前后端已实现，待真实环境联调。用户确认仅 editAble=true 或 DEFAULT_AUDIT 可查看维护，流程为凭证提交→审批→上传回单，可补发票。前端标签已签浅绿/未签浅黄、选中加深（全部蓝色），浏览器视觉待验证。
 金额功能实现完成，等待真实数据库及前端联调。
 
 # Pending Tasks
@@ -57,6 +63,9 @@ README.md 已按用户要求精简为项目简介、部署入口和必要注意�
 本次无失败或废弃实现；不在前端分页后过滤金额，以免总数错误。
 
 # Testing Status
+2026-12-12：项目列表五列及详情顶部信息调整完成，前端生产构建通过（既有包体积/Browserslist 警告）；待浏览器验证布局，未部署。
+运营模块：node tests/operations.test.cjs 验证权限、金额/日期/附件及审批打款状态条件通过；JS 语法通过；前端首次生产构建通过（原有 Browserslist 和包体积警告），最终编辑功能生产构建亦通过。无生产发布或真实 MongoDB/OSS 联调。
+
 2026-12-11：项目编辑权限调整通过语法检查及模拟权限回归；未执行生产部署。
 本轮权限调整通过 7 组模拟用例（含非管理员审核角色、无角色管理员、指定/非指定审批人和路径大小写）及语法检查；前端未修改。
 本轮通过所有 controllers/middlewares/models/utils JS 语法检查；User JSON 敏感字段过滤测试；模拟打款项目不匹配、扣款后状态保存失败、重试恢复和重复打款均通过，金额边界用例通过。尚未连接真实数据库或执行生产发布。
@@ -66,6 +75,8 @@ node --check controllers/expend.js、git diff --check 通过（Git 有 LF/CRLF �
 使用 Node VM 和模拟模型验证 11 组控制器输入：无筛选、零下限、单上限、相等边界、反向范围、负数、超两位小数、布尔值、对象、非有限字符串和空值；确认 amount 返回投影及列表/计数共用条件。通过；未连接数据库，不等同真实联调。
 
 # Current Development State
+2026-12-11 运营模块开始时后端工作区干净，HEAD a5d147e；新增运营模型、路由、模拟测试，更新菜单响应和文档。前端另有既存布局变更，保留；本次新增运营页面及标签颜色，不提交 Git。
+
 2026-12-10 更新 README 时，最近提交 b46e033（发票新增金额查询，一键部署脚本）。工作区已有拆分部署相关修改及新增入口，本次保留并更新 README.md 和本文件；未执行提交。package.json 无测试脚本。
 
 # Next Steps

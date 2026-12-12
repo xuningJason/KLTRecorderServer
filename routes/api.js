@@ -21,6 +21,7 @@ router.post('/webLogin', authController.webLogin)
 
 // 文件上传相关
 router.use(authMiddleware, require('../middlewares/access'), fileRoutes)
+router.use('/operations', require('./operations'))
 
 // 获取用户信息
 router.get('/getUserInfo', authMiddleware, authController.getUserInfo)
