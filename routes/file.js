@@ -70,7 +70,8 @@ const client = new OSS(ossConfig);
 // multer：内存存储（注意：100MB 会占用内存）
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 },
+  // Busboy 在达到阈值时即触发 limit，允许恰好 100 MB。
+  limits: { fileSize: 100 * 1024 * 1024 + 1 },
   fileFilter: (req, file, cb) => {
     const ext = getExt(file.originalname);
 
@@ -98,7 +99,15 @@ const upload = multer({
 });
 
 // POST /api/files/upload
-router.post("/files/upload", upload.single("file"), async (req, res) => {
+const receiveFile = upload.single("file");
+router.post("/files/upload", (req, res, next) => {
+  receiveFile(req, res, err => {
+    if (err?.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({ code: -1, msg: "单个文件不能超过 100 MB" });
+    }
+    next(err);
+  });
+}, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ code: -1, msg: "缺少文件 file" });
